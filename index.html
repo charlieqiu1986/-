@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星辰消除 - 休闲益智游戏</title>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1497756448082438"
+     crossorigin="anonymous"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        h1 {
+            color: #fff;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px #00d4ff;
+        }
+        
+        .score-board {
+            background: rgba(255,255,255,0.1);
+            padding: 15px 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 30px;
+            color: #fff;
+            font-size: 18px;
+        }
+        
+        .score-board span {
+            color: #00d4ff;
+            font-weight: bold;
+        }
+        
+        .game-container {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0,212,255,0.3);
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(8, 50px);
+            grid-template-rows: repeat(8, 50px);
+            gap: 5px;
+        }
+        
+        .cell {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+        
+        .cell:hover {
+            transform: scale(1.1);
+            z-index: 10;
+        }
+        
+        .cell.selected {
+            box-shadow: 0 0 15px #fff, 0 0 25px #00d4ff;
+            transform: scale(1.15);
+        }
+        
+        .cell.match {
+            animation: matchAnim 0.5s forwards;
+        }
+        
+        @keyframes matchAnim {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.8; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        
+        .type-1 { background: linear-gradient(135deg, #ff6b6b, #ee5a5a); }
+        .type-2 { background: linear-gradient(135deg, #4ecdc4, #44a08d); }
+        .type-3 { background: linear-gradient(135deg, #ffe66d, #f7dc6f); }
+        .type-4 { background: linear-gradient(135deg, #a29bfe, #6c5ce7); }
+        .type-5 { background: linear-gradient(135deg, #fd79a8, #e84393); }
+        .type-6 { background: linear-gradient(135deg, #74b9ff, #0984e3); }
+        
+        .btn {
+            margin-top: 20px;
+            padding: 12px 40px;
+            font-size: 16px;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            border: none;
+            border-radius: 25px;
+            color: #fff;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,212,255,0.5);
+        }
+        
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 30px 50px;
+            border-radius: 15px;
+            color: #fff;
+            font-size: 24px;
+            text-align: center;
+            display: none;
+            z-index: 100;
+            border: 2px solid #00d4ff;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .ad-container {
+            margin-top: 20px;
+            text-align: center;
+            width: 100%;
+            max-width: 468px;
+        }
+        
+        #ad-slot {
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>⭐ 星辰消除 ⭐</h1>
+    
+    <div class="score-board">
+        <div>分数: <span id="score">0</span></div>
+        <div>关卡: <span id="level">1</span></div>
+        <div>目标: <span id="target">1000</span></div>
+    </div>
+    
+    <div class="game-container">
+        <div class="grid" id="grid"></div>
+    </div>
+    
+    <button class="btn" onclick="newGame()">新游戏</button>
+    
+    <div class="message" id="message"></div>
+    
+    <div class="footer">
+        点击两个相邻的方块进行交换，3个或更多相同方块即可消除！
+    </div>
+    
+    <!-- 广告位 - Google AdSense -->
+    <div class="ad-container">
+        <ins class="adsbygoogle"
+             style="display:block"
+             data-ad-client="ca-pub-1497756448082438"
+             data-ad-slot="1234567890"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+    </div>
+
+    <script>
+        const grid = document.getElementById('grid');
+        const scoreEl = document.getElementById('score');
+        const levelEl = document.getElementById('level');
+        const targetEl = document.getElementById('target');
+        const messageEl = document.getElementById('message');
+        
+        const gridSize = 8;
+        const numTypes = 6;
+        const types = ['🔴', '🟢', '⭐', '💜', '🌸', '🔵'];
+        
+        let board = [];
+        let selected = null;
+        let score = 0;
+        let level = 1;
+        let target = 1000;
+        let isProcessing = false;
+        
+        function init() {
+            board = [];
+            for (let i = 0; i < gridSize * gridSize; i++) {
+                let type;
+                do {
+                    type = Math.floor(Math.random() * numTypes);
+                } while (isMatchAt(i, type));
+                board.push(type);
+            }
+            render();
+            score = 0;
+            level = 1;
+            target = 1000;
+            updateUI();
+        }
+        
+        function isMatchAt(index, type) {
+            const row = Math.floor(index / gridSize);
+            const col = index % gridSize;
+            
+            if (col >= 2 && board[index - 1] === type && board[index - 2] === type) return true;
+            if (row >= 2 && board[index - gridSize] === type && board[index - 2 * gridSize] === type) return true;
+            
+            return false;
+        }
+        
+        function render() {
+            grid.innerHTML = '';
+            for (let i = 0; i < board.length; i++) {
+                const cell = document.createElement('div');
+                cell.className = `cell type-${board[i] + 1}`;
+                cell.textContent = types[board[i]];
+                cell.dataset.index = i;
+                cell.addEventListener('click', () => handleClick(i));
+                grid.appendChild(cell);
+            }
+        }
+        
+        function handleClick(index) {
+            if (isProcessing) return;
+            
+            const cells = document.querySelectorAll('.cell');
+            
+            if (selected === null) {
+                selected = index;
+                cells[index].classList.add('selected');
+            } else if (selected === index) {
+                cells[selected].classList.remove('selected');
+                selected = null;
+            } else {
+                if (isAdjacent(selected, index)) {
+                    swap(selected, index);
+                    cells[selected].classList.remove('selected');
+                    selected = null;
+                } else {
+                    cells[selected].classList.remove('selected');
+                    selected = index;
+                    cells[index].classList.add('selected');
+                }
+            }
+        }
+        
+        function isAdjacent(a, b) {
+            const rowA = Math.floor(a / gridSize), colA = a % gridSize;
+            const rowB = Math.floor(b / gridSize), colB = b % gridSize;
+            return Math.abs(rowA - rowB) + Math.abs(colA - colB) === 1;
+        }
+        
+        async function swap(a, b) {
+            isProcessing = true;
+            
+            [board[a], board[b]] = [board[b], board[a]];
+            render();
+            
+            await sleep(200);
+            
+            const matches = findMatches();
+            if (matches.length === 0) {
+                [board[a], board[b]] = [board[b], board[a]];
+                render();
+                isProcessing = false;
+                return;
+            }
+            
+            await processMatches();
+            isProcessing = false;
+        }
+        
+        function findMatches() {
+            const matches = new Set();
+            
+            for (let i = 0; i < gridSize; i++) {
+                for (let j = 0; j < gridSize - 2; j++) {
+                    const idx = i * gridSize + j;
+                    if (board[idx] === board[idx + 1] && board[idx] === board[idx + 2]) {
+                        matches.add(idx);
+                        matches.add(idx + 1);
+                        matches.add(idx + 2);
+                    }
+                }
+            }
+            
+            for (let j = 0; j < gridSize; j++) {
+                for (let i = 0; i < gridSize - 2; i++) {
+                    const idx = i * gridSize + j;
+                    if (board[idx] === board[idx + gridSize] && board[idx] === board[idx + 2 * gridSize]) {
+                        matches.add(idx);
+                        matches.add(idx + gridSize);
+                        matches.add(idx + 2 * gridSize);
+                    }
+                }
+            }
+            
+            return Array.from(matches);
+        }
+        
+        async function processMatches() {
+            let matches = findMatches();
+            
+            while (matches.length > 0) {
+                const cells = document.querySelectorAll('.cell');
+                matches.forEach(idx => cells[idx].classList.add('match'));
+                
+                score += matches.length * 10;
+                updateUI();
+                
+                await sleep(500);
+                
+                for (let i = matches.length - 1; i >= 0; i--) {
+                    const idx = matches[i];
+                    let type;
+                    do {
+                        type = Math.floor(Math.random() * numTypes);
+                    } while (false);
+                    board[idx] = type;
+                }
+                
+                render();
+                await sleep(200);
+                
+                matches = findMatches();
+            }
+            
+            checkLevel();
+        }
+        
+        function checkLevel() {
+            if (score >= target) {
+                level++;
+                target = Math.floor(target * 1.5);
+                showMessage(`🎉 恭喜过关！进入第 ${level} 关！`);
+            }
+        }
+        
+        function updateUI() {
+            scoreEl.textContent = score;
+            levelEl.textContent = level;
+            targetEl.textContent = target;
+        }
+        
+        function showMessage(text) {
+            messageEl.textContent = text;
+            messageEl.style.display = 'block';
+            setTimeout(() => {
+                messageEl.style.display = 'none';
+            }, 2000);
+        }
+        
+        function newGame() {
+            init();
+        }
+        
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+        
+        init();
+        
+        // 加载 Google AdSense 广告
+        (adsbygoogle = window.adsbygoogle || []).push({});
+    </script>
+</body>
+</html>
